@@ -8,6 +8,7 @@ import MarkdownField from './MarkdownField'
 import FormDraftGuard from '../FormDraftGuard'
 import TranslationHelper from '../TranslationHelper'
 import { resizeToJpeg } from './cover-image'
+import { isAutoSlug } from '@/lib/slug'
 
 type PostFormProps = {
   mode: 'new' | 'edit'
@@ -20,6 +21,8 @@ type PostFormProps = {
 export default function PostForm({ mode, postType, isPublished, id, initial }: PostFormProps) {
   const [state, formAction, isPending] = useActionState(savePost, { error: null, values: null })
 
+  // A placeholder slug may still get a better one from Gemini.
+  const needsSlug = !isPublished && (mode === 'new' || isAutoSlug(initial.slug ?? ''))
   const teachingRequired = postType === 'teaching'
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
   const [coverError, setCoverError] = useState<string | null>(null)
@@ -78,23 +81,35 @@ export default function PostForm({ mode, postType, isPublished, id, initial }: P
         )}
       </div>
 
-      <div>
-        <label htmlFor="slug" className="block text-sm font-medium text-[#1E3F20] mb-1">
+      <details
+        open={state.error?.startsWith('Web address') || undefined}
+        className="rounded border border-gray-300 p-3"
+      >
+        <summary className="cursor-pointer text-sm font-medium text-[#1E3F20]">
+          Web address {isPublished ? '(fixed after publishing)' : '(automatic)'}
+        </summary>
+        {!isPublished && (
+          <p lang="my" className="mt-3 text-sm leading-relaxed text-gray-600">
+            အလိုအလျောက် ဖြည့်ပေးပါသည်။ ဘာမှ လုပ်ရန် မလိုပါ။
+          </p>
+        )}
+        <label htmlFor="slug" className="mt-3 block text-sm font-medium text-[#1E3F20] mb-1">
           Slug
         </label>
         <input
           type="text"
           id="slug"
           name="slug"
-          required
           defaultValue={state.values?.slug ?? initial.slug ?? ''}
           readOnly={isPublished}
           className="text-base border border-gray-300 rounded p-2 w-full"
         />
-        <p className="text-xs text-gray-600 mt-1">
-          becomes the web address; cannot be changed after publishing
-        </p>
-      </div>
+        {!isPublished && (
+          <p className="text-xs text-gray-600 mt-1">
+            Optional. Leave it empty to make it from the title. It cannot be changed after publishing.
+          </p>
+        )}
+      </details>
 
       <div>
         <label htmlFor="status" className="block text-sm font-medium text-[#1E3F20] mb-1">
@@ -232,7 +247,7 @@ export default function PostForm({ mode, postType, isPublished, id, initial }: P
           </div>
         </div>
 
-        <TranslationHelper formKey={postType} includeSlug={mode === 'new'} />
+        <TranslationHelper formKey={postType} includeSlug={needsSlug} />
 
         <div>
           <h3 className="text-lg font-semibold text-[#1E3F20] mb-3">English</h3>

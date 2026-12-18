@@ -7,6 +7,7 @@ import type { TranslationFormKey, TranslationPart } from '@/lib/translation/gemi
 import { parseAnswer } from '@/lib/translation/parseAnswer'
 import type { ParsedAnswer } from '@/lib/translation/parseAnswer'
 import { buildParts } from '@/lib/translation/splitText'
+import { isAutoSlug } from '@/lib/slug'
 import { fieldLabel, fillField, findField } from './form-fields'
 
 type TranslationHelperProps = {
@@ -193,7 +194,8 @@ export default function TranslationHelper({ formKey, includeSlug }: TranslationH
     if (!form) return { part, parsed, changes }
 
     const slugField = findField(form, 'slug')
-    if (parsed.slug && slugField && slugField.value.trim() === '') {
+    const currentSlug = slugField?.value.trim() ?? ''
+    if (parsed.slug && slugField && (currentSlug === '' || isAutoSlug(currentSlug))) {
       changes.push({ name: 'slug', label: 'Slug', value: parsed.slug, overwrites: false })
     }
 
