@@ -5,7 +5,7 @@ import { htmlLang, isLocale, LOCALES, type Locale } from '@/lib/i18n';
 import LocaleSwitcher from '@/components/LocaleSwitcher';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { fontVariables } from '@/lib/fonts';
+import FontPreloads from '@/components/FontPreloads';
 import { SITE_URL, SITE_NAME } from '@/lib/seo';
 import { seoDescriptions, ogLocales } from '@/content/seo';
 
@@ -42,8 +42,9 @@ export default async function LocaleLayout({
   }
 
   return (
-    <html lang={htmlLang[locale as Locale]} className={fontVariables}>
+    <html lang={htmlLang[locale as Locale]}>
       <body>
+        <FontPreloads />
         <LocaleSwitcher currentLocale={locale as Locale} />
         <Header locale={locale as Locale} />
         {children}

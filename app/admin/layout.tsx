@@ -1,5 +1,5 @@
 import '../globals.css'
-import { fontVariables } from '@/lib/fonts'
+import FontPreloads from '@/components/FontPreloads'
 
 export const metadata = {
   title: 'Admin | Buddhachaya',
@@ -15,8 +15,11 @@ export default function AdminLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+    <html lang="en">
+      <body>
+        <FontPreloads />
+        {children}
+      </body>
     </html>
   )
 }

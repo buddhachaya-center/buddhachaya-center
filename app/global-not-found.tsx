@@ -1,7 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { fontVariables } from '@/lib/fonts';
+import FontPreloads from '@/components/FontPreloads';
 
 export const metadata: Metadata = {
   title: '404 - Page not found',
@@ -9,8 +9,9 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="en">
       <body>
+        <FontPreloads />
         <main className="min-h-screen flex items-center justify-center bg-[#FAF9F5] px-6">
           <div className="text-center">
             <p className="text-6xl font-bold text-[#1E3A5F]">404</p>
