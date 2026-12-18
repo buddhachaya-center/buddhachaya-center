@@ -1,5 +1,5 @@
 import '../globals.css';
-import { fontVariables } from '@/lib/fonts';
+import FontPreloads from '@/components/FontPreloads';
 import type { Metadata } from 'next';
 import { SITE_URL, SITE_NAME } from '@/lib/seo';
 import { seoDescriptions } from '@/content/seo';
@@ -18,8 +18,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+    <html lang="en">
+      <body>
+        <FontPreloads />
+        {children}
+      </body>
     </html>
   );
 }
