@@ -1,3 +1,4 @@
+import { MAX_SLUG_LENGTH, SLUG_PATTERN } from '../slug'
 import { requestedFields } from './geminiPrompt'
 import type { TranslationFormKey, TranslationPart } from './geminiPrompt'
 
@@ -15,7 +16,6 @@ export type ParsedAnswer = {
   notes: string
 }
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const LANGUAGES = [
   { key: 'en', heading: 'English', pattern: 'English' },
   { key: 'de', heading: 'Deutsch', pattern: '(?:Deutsch|German)' },
@@ -97,7 +97,7 @@ export function parseAnswer(
   let slug: string | null = null
   if (includeSlug && sections.slug !== undefined) {
     const candidate = (cleanBlock(sections.slug) ?? '').toLowerCase().replace(/\s+/g, '-')
-    if (SLUG_PATTERN.test(candidate) && candidate.length <= 80) slug = candidate
+    if (SLUG_PATTERN.test(candidate) && candidate.length <= MAX_SLUG_LENGTH) slug = candidate
   }
 
   return {

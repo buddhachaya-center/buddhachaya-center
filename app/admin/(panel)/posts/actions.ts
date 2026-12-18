@@ -5,6 +5,27 @@ import { createClient } from '@/lib/supabase/server'
 import type { PostFormState } from './form-state'
 import type { PostActionState } from './form-state'
 import { revalidatePublicPosts } from './revalidate'
+import { MAX_SLUG_LENGTH, SLUG_PATTERN, isAutoSlug, makeAutoSlug, numberedSlug, slugFromTitle } from '@/lib/slug'
+
+const MAX_SLUG_TRIES = 20
+
+/** A slug that a person or Gemini chose stays. An empty or placeholder slug is made from the title. */
+function chooseSlug(slug: string, postType: string, titleEn: string, titleDe: string): string {
+  if (slug && !isAutoSlug(slug)) return slug
+  return slugFromTitle(titleEn, 'en') || slugFromTitle(titleDe, 'de') || slug || makeAutoSlug(postType)
+}
+
+/** Runs the save again with -2, -3 and so on while another post already uses the slug. */
+async function saveWithFreeSlug<T extends { error: { code?: string } | null }>(
+  slug: string,
+  save: (slug: string) => PromiseLike<T>
+): Promise<T> {
+  let result = await save(slug)
+  for (let number = 2; result.error?.code === '23505' && number <= MAX_SLUG_TRIES; number++) {
+    result = await save(numberedSlug(slug, number))
+  }
+  return result
+}
 
 export async function savePost(prev: PostFormState, formData: FormData): Promise<PostFormState> {
   const supabase = await createClient()
@@ -76,7 +97,7 @@ export async function savePost(prev: PostFormState, formData: FormData): Promise
       finalSlug = existing.slug
     } else {
       finalStatus = (status === 'draft' || status === 'review') ? status : 'draft'
-      finalSlug = slug
+      finalSlug = chooseSlug(slug, postType, title_en, title_de)
     }
   } else {
     if (post_type !== 'teaching' && post_type !== 'blog') {
@@ -84,16 +105,10 @@ export async function savePost(prev: PostFormState, formData: FormData): Promise
     }
     postType = post_type
     finalStatus = (status === 'draft' || status === 'review') ? status : 'draft'
-    finalSlug = slug
+    finalSlug = chooseSlug(slug, postType, title_en, title_de)
   }
-  if (!finalSlug) {
-    return { error: 'Slug is required.', values }
-  }
-  if (finalSlug) {
-    const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-    if (!slugRegex.test(finalSlug) || finalSlug.length < 1 || finalSlug.length > 80) {
-      return { error: 'Slug: use lowercase English letters, digits and single hyphens only (for example mindfulness-in-daily-life).', values }
-    }
+  if (!SLUG_PATTERN.test(finalSlug) || finalSlug.length > MAX_SLUG_LENGTH) {
+    return { error: 'Web address: use lowercase English letters, digits and single hyphens only (for example mindfulness-in-daily-life), or leave it empty.', values }
   }
 
   if (postType === 'blog') {
@@ -136,7 +151,6 @@ export async function savePost(prev: PostFormState, formData: FormData): Promise
   const finalAuthor = author || 'Sayadaw Ashin Kusalasami'
 
   const row: Record<string, unknown> = {
-    slug: finalSlug,
     status: finalStatus,
     author: finalAuthor,
     published_at,
@@ -172,15 +186,17 @@ export async function savePost(prev: PostFormState, formData: FormData): Promise
   }
 
   if (id) {
-    const { data: updated, error: updateError } = await supabase
-      .from('posts')
-      .update(row)
-      .eq('id', id)
-      .select('id')
+    const { data: updated, error: updateError } = await saveWithFreeSlug(finalSlug, (freeSlug) =>
+      supabase
+        .from('posts')
+        .update({ ...row, slug: freeSlug })
+        .eq('id', id)
+        .select('id')
+    )
 
     if (updateError) {
       if (updateError.code === '23505') {
-        return { error: 'This slug is already used by another post.', values }
+        return { error: 'This web address is already used by another post.', values }
       }
       if (updateError.code === '42501' || updateError.message?.toLowerCase().includes('row-level security')) {
         return { error: 'You do not have permission to save this post.', values }
@@ -197,11 +213,13 @@ export async function savePost(prev: PostFormState, formData: FormData): Promise
     }
   } else {
     row.post_type = postType
-    const { error: insertError } = await supabase.from('posts').insert(row)
+    const { error: insertError } = await saveWithFreeSlug(finalSlug, (freeSlug) =>
+      supabase.from('posts').insert({ ...row, slug: freeSlug })
+    )
 
     if (insertError) {
       if (insertError.code === '23505') {
-        return { error: 'This slug is already used by another post.', values }
+        return { error: 'This web address is already used by another post.', values }
       }
       if (insertError.code === '42501' || insertError.message?.toLowerCase().includes('row-level security')) {
         return { error: 'You do not have permission to save this post.', values }
