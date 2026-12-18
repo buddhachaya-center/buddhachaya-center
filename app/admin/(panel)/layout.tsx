@@ -1,6 +1,8 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { logout } from '../actions'
+import DraftSavedCleaner from './DraftSavedCleaner'
 
 export const dynamic = 'force-dynamic'
 
@@ -69,6 +71,9 @@ export default async function AdminPanelLayout({
           </form>
         </div>
       </div>
+      <Suspense fallback={null}>
+        <DraftSavedCleaner />
+      </Suspense>
       <div className="p-6">{children}</div>
     </div>
   )

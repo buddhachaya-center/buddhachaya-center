@@ -2,6 +2,8 @@
 
 import { useActionState } from 'react'
 import { saveEvent } from './actions'
+import FormDraftGuard from '../FormDraftGuard'
+import TranslationHelper from '../TranslationHelper'
 
 type ScheduleFormProps = {
   mode: 'new' | 'edit'
@@ -189,6 +191,11 @@ export default function ScheduleForm({ mode, isPublished, id, initial }: Schedul
                 </p>
               )}
             </div>
+            {key === 'my' && (
+              <div className="mt-6">
+                <TranslationHelper formKey="schedule" includeSlug={false} />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -198,6 +205,8 @@ export default function ScheduleForm({ mode, isPublished, id, initial }: Schedul
           {state.error}
         </div>
       )}
+
+      <FormDraftGuard draftKey={`schedule:${id ?? 'new'}`} />
 
       <div className="flex gap-4">
         <button

@@ -2,6 +2,8 @@
 
 import { useActionState } from 'react'
 import { saveCourse } from './actions'
+import FormDraftGuard from '../FormDraftGuard'
+import TranslationHelper from '../TranslationHelper'
 
 type CourseFormProps = {
   mode: 'new' | 'edit'
@@ -182,6 +184,11 @@ export default function CourseForm({ mode, isPublished, id, initial }: CourseFor
                 )}
               </div>
             </div>
+            {key === 'my' && (
+              <div className="mt-6">
+                <TranslationHelper formKey="courses" includeSlug={false} />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -191,6 +198,8 @@ export default function CourseForm({ mode, isPublished, id, initial }: CourseFor
           {state.error}
         </div>
       )}
+
+      <FormDraftGuard draftKey={`courses:${id ?? 'new'}`} />
 
       <div className="flex gap-4">
         <button

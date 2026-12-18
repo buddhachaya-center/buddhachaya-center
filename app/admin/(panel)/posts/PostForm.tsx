@@ -5,6 +5,8 @@ import type { ChangeEvent } from 'react'
 import { ImagePlus } from 'lucide-react'
 import { savePost } from './actions'
 import MarkdownField from './MarkdownField'
+import FormDraftGuard from '../FormDraftGuard'
+import TranslationHelper from '../TranslationHelper'
 import { resizeToJpeg } from './cover-image'
 
 type PostFormProps = {
@@ -230,6 +232,8 @@ export default function PostForm({ mode, postType, isPublished, id, initial }: P
           </div>
         </div>
 
+        <TranslationHelper formKey={postType} includeSlug={mode === 'new'} />
+
         <div>
           <h3 className="text-lg font-semibold text-[#1E3F20] mb-3">English</h3>
           <div className="space-y-4">
@@ -312,6 +316,8 @@ export default function PostForm({ mode, postType, isPublished, id, initial }: P
           {state.error}
         </div>
       )}
+
+      <FormDraftGuard draftKey={`${postType}:${id ?? 'new'}`} />
 
       <div className="flex gap-4">
         <button
